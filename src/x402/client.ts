@@ -69,3 +69,6 @@ export class X402PaymentHandler {
     return Boolean(receipt.signature && receipt.signature.length > 0);
   }
 }
+
+// Edge case: a challenge header missing the amount field must be rejected.
+// assert.throws(() => handler.parseChallenge('payee=0xabc,nonce=n1,expiry=9999999999999'));
