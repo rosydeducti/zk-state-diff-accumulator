@@ -1,6 +1,19 @@
 import crypto from "crypto";
 import { X402PaymentRequirement, X402Receipt } from "../types";
 
+type ChallengeSegment = {
+  key: string;
+  value: string;
+};
+
+function parseChallengeSegment(segment: string): ChallengeSegment {
+  const [rawKey, rawValue] = segment.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
+  if (!rawKey || rawValue === undefined || rawValue.length === 0) {
+    throw new Error(`Malformed x402 challenge segment: ${segment}`);
+  }
+  return { key: rawKey, value: rawValue };
+}
+
 export class X402PaymentHandler {
   private readonly privateKey: string;
   public readonly accountAddress: string;
@@ -22,15 +35,12 @@ export class X402PaymentHandler {
     };
 
     for (const part of parts) {
-      const [key, val] = part.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
-      if (!key || val === undefined || val.length === 0) {
-        throw new Error(`Malformed x402 challenge segment: ${part}`);
-      }
-      if (key === "payee") result.payee = val;
-      if (key === "amount") result.amount = BigInt(val);
-      if (key === "token") result.tokenAddress = val;
-      if (key === "nonce") result.nonce = val;
-      if (key === "expiry") result.expiry = parseInt(val, 10);
+      const { key, value } = parseChallengeSegment(part);
+      if (key === "payee") result.payee = value;
+      if (key === "amount") result.amount = BigInt(value);
+      if (key === "token") result.tokenAddress = value;
+      if (key === "nonce") result.nonce = value;
+      if (key === "expiry") result.expiry = parseInt(value, 10);
     }
 
     if (result.amount === undefined) {
