@@ -3,7 +3,7 @@
 [![KiteAI Ecosystem](https://img.shields.io/badge/Ecosystem-KiteAI-blue.svg)](https://gokite.ai)
 [![Protocol](https://img.shields.io/badge/Protocol-x402-purple.svg)](https://x402.org)
 [![Network](https://img.shields.io/badge/Network-Kite_Testnet_(2368)-green.svg)](https://rpc-testnet.gokite.ai)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 > Succinct State Delta Compression & Merkle Tree Proof Accumulator
 
@@ -80,6 +80,19 @@ const result = engine.processOperation({
 
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+---
+
+## 🛡️ Validation & Error Handling
+
+All public entry points perform defensive boundary checks before touching state or issuing RPC calls. Invalid input fails fast with a descriptive `Error` rather than propagating malformed data downstream.
+
+* **Constructor config**: `agentId` and `accountAddress` must be non-empty strings, `rpcEndpoint` must be a well-formed URL, `settlementThreshold` must be a non-negative `bigint`, and `timeoutMs` must be a positive finite number.
+* **Private key**: an empty or missing signing key is rejected at construction time instead of failing later during receipt signing.
+* **`processOperation` payload**: `action` must be a non-empty string and `parameters` must be a plain object; unknown or missing fields are rejected before any digest is computed.
+* **x402 receipts**: malformed, expired, or signature-mismatched `X-Payment-Receipt` headers are rejected with a clear error and never anchored into the Merkle accumulator.
+
+These checks are non-breaking — public API signatures are unchanged, and valid inputs behave exactly as documented above.
 
 ---
 
