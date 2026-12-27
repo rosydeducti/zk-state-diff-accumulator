@@ -6,9 +6,13 @@ type ChallengeSegment = {
   value: string;
 };
 
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
 function parseChallengeSegment(segment: string): ChallengeSegment {
   const [rawKey, rawValue] = segment.split("=").map((v) => v.trim().replace(/^"|"$/g, ""));
-  if (!rawKey || rawValue === undefined || rawValue.length === 0) {
+  if (!isNonEmptyString(rawKey) || !isNonEmptyString(rawValue)) {
     throw new Error(`Malformed x402 challenge segment: ${segment}`);
   }
   return { key: rawKey, value: rawValue };
