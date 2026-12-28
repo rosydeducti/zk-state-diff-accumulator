@@ -56,10 +56,16 @@ npm install
 
 ## 🚀 Quick Start
 
+The example below wires up a single agent, initializes the accumulator, and processes one operation. Every field of `config` is validated eagerly at construction time, so misconfiguration fails before any RPC call is attempted.
+
 ```typescript
 import { ZkStateDiffAccumulator, X402PaymentHandler } from "@rosydeducti/zk-state-diff-accumulator";
 
 // 1. Configure the Agent
+//    - agentId / accountAddress: non-empty identifiers used to scope state deltas
+//    - rpcEndpoint: Kite Chain JSON-RPC URL used for receipt verification
+//    - settlementThreshold: minimum value (in wei, as bigint) before a delta is anchored
+//    - timeoutMs: per-RPC timeout, must be a positive finite number
 const config = {
   agentId: "agent-alpha-01",
   accountAddress: "0xYourKiteAddress...",
@@ -69,17 +75,30 @@ const config = {
 };
 
 // 2. Initialize the Engine
+//    The signing key is required and validated here; an empty or missing key
+//    is rejected at construction instead of failing later during receipt signing.
 const engine = new ZkStateDiffAccumulator(config, process.env.AGENT_PRIVATE_KEY!);
 engine.initialize();
 
 // 3. Process an autonomous task
+//    `action` must be a non-empty string and `parameters` a plain object;
+//    unknown or missing fields are rejected before any digest is computed.
 const result = engine.processOperation({
   action: "agent_inference",
   parameters: { model: "deepseek-r1", context_window: 8192 }
 });
 
+// `payloadDigest` is the tamper-resistant digest anchored into the Merkle accumulator.
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+### What `processOperation` returns
+
+`processOperation` returns a result object whose `payloadDigest` is the canonical digest of the operation payload. That digest is what gets folded into the Merkle accumulator, so identical inputs always produce identical digests and any post-hoc mutation of the payload is detectable.
+
+### x402 handshake in practice
+
+When a request arrives without a valid `X-Payment-Receipt` header, the gateway responds with `402 Payment Required` and a `WWW-Authenticate: x402 ...` challenge. The client signs the challenge on Kite Chain and retries with the receipt attached; the receipt is verified against `rpcEndpoint` before the operation is executed and its digest anchored.
 
 ---
 
