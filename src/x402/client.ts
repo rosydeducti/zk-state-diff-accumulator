@@ -18,6 +18,13 @@ function parseChallengeSegment(segment: string): ChallengeSegment {
   return { key: rawKey, value: rawValue };
 }
 
+function assertAmountPresent(amount: bigint | undefined): bigint {
+  if (amount === undefined) {
+    throw new Error("Malformed x402 challenge: missing amount");
+  }
+  return amount;
+}
+
 export class X402PaymentHandler {
   private readonly privateKey: string;
   public readonly accountAddress: string;
@@ -47,9 +54,7 @@ export class X402PaymentHandler {
       if (key === "expiry") result.expiry = parseInt(value, 10);
     }
 
-    if (result.amount === undefined) {
-      throw new Error("Malformed x402 challenge: missing amount");
-    }
+    result.amount = assertAmountPresent(result.amount);
 
     return result as X402PaymentRequirement;
   }
