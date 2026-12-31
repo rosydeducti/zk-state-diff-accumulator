@@ -91,3 +91,17 @@ export class X402PaymentHandler {
 
 // Edge case: a challenge header missing the amount field must be rejected.
 // assert.throws(() => handler.parseChallenge('payee=0xabc,nonce=n1,expiry=9999999999999'));
+
+// Edge case: parsing a challenge without an amount must throw a descriptive error.
+(() => {
+  const handler = new X402PaymentHandler("test-key", "0xpayer");
+  let threw = false;
+  try {
+    handler.parseChallenge("payee=0xabc,nonce=n1,expiry=9999999999999");
+  } catch (err) {
+    threw = err instanceof Error && err.message === "Malformed x402 challenge: missing amount";
+  }
+  if (!threw) {
+    throw new Error("Expected parseChallenge to reject a challenge missing amount");
+  }
+})();
