@@ -105,3 +105,17 @@ export class X402PaymentHandler {
     throw new Error("Expected parseChallenge to reject a challenge missing amount");
   }
 })();
+
+// Edge case: an empty or whitespace-only challenge header must be rejected.
+(() => {
+  const handler = new X402PaymentHandler("test-key", "0xpayer");
+  let threw = false;
+  try {
+    handler.parseChallenge("   ");
+  } catch (err) {
+    threw = err instanceof Error && err.message === "Malformed x402 challenge: missing amount";
+  }
+  if (!threw) {
+    throw new Error("Expected parseChallenge to reject an empty challenge header");
+  }
+})();
