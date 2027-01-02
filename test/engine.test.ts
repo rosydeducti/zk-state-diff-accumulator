@@ -3,6 +3,17 @@ import { ZkStateDiffAccumulator } from "../src/core/engine";
 import { X402PaymentHandler } from "../src/x402/client";
 import { X402PaymentRequirement } from "../src/types";
 
+/**
+ * End-to-end smoke tests for the zk-state-diff-accumulator package.
+ *
+ * Covers three flows against an in-memory engine instance:
+ * 1. Unverified operation processing should be recorded as `PENDING` with a
+ *    generated `op_`-prefixed identifier.
+ * 2. x402 receipt generation should bind the payer to the configured account
+ *    address and verify cleanly against the originating payment requirement.
+ * 3. Processing an operation with a valid receipt should transition it to
+ *    `VERIFIED` and increment the verified counter in engine stats.
+ */
 function runTests() {
   console.log("Running test suite for zk-state-diff-accumulator...");
 
@@ -18,11 +29,14 @@ function runTests() {
   engine.initialize();
 
   // Test 1: Operation processing
+  // An unverified operation is accepted and queued as PENDING with a unique id.
   const op = engine.processOperation({ action: "test_inference", query: "kite-protocol" });
   assert.strictEqual(op.status, "PENDING");
   assert.ok(op.id.startsWith("op_"));
 
   // Test 2: x402 receipt generation & verification
+  // The receipt must be attributed to the configured payer and validate
+  // against the requirement it was generated from.
   const handler = new X402PaymentHandler("test-key", config.accountAddress);
   const requirement: X402PaymentRequirement = {
     scheme: "x402",
@@ -40,6 +54,8 @@ function runTests() {
   assert.ok(handler.verifyReceipt(receipt, requirement));
 
   // Test 3: Verified operation processing
+  // Supplying a valid receipt promotes the operation to VERIFIED, and the
+  // engine stats should reflect both records with exactly one verified.
   const verifiedOp = engine.processOperation({ action: "paid_execution" }, receipt);
   assert.strictEqual(verifiedOp.status, "VERIFIED");
 
